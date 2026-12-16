@@ -1,0 +1,644 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isOwnerEmail() {
+      return isVerified() && request.auth.token.email == 'mrashadh64@gmail.com';
+    }
+
+    function isSuperAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'mrashadh64@gmail.com' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin')
+      );
+    }
+
+    function ownsParentWorkspace(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidUserWorkspace(data) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'email', 'role', 'subscriptionStatus',
+          'subscriptionPlanId', 'subscriptionExpiresAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'displayName', 'email', 'role', 'planTier', 'subscriptionStatus',
+          'subscriptionPlanId', 'subscriptionStartAtMs', 'subscriptionExpiresAtMs',
+          'lastPaymentStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.role is string && data.role in ['free', 'premium', 'super_admin'] &&
+        (!('planTier' in data) || (data.planTier is string && data.planTier in ['free', 'starter', 'professional', 'business'])) &&
+        data.subscriptionStatus is string &&
+        data.subscriptionStatus in ['none', 'active', 'expired', 'pending', 'suspended', 'cancelled'] &&
+        data.subscriptionPlanId is string && data.subscriptionPlanId.size() <= 64 &&
+        (!('subscriptionStartAtMs' in data) || (data.subscriptionStartAtMs is int && data.subscriptionStartAtMs >= 0)) &&
+        data.subscriptionExpiresAtMs is int && data.subscriptionExpiresAtMs >= 0 &&
+        (!('lastPaymentStatus' in data) || (data.lastPaymentStatus is string && data.lastPaymentStatus.size() <= 40)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDesignProject(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'category', 'studioTool', 'aspectRatio',
+          'canvasWidth', 'canvasHeight', 'durationSec', 'layerCount',
+          'designState', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'title', 'category', 'studioTool', 'aspectRatio',
+          'canvasWidth', 'canvasHeight', 'durationSec', 'layerCount',
+          'designState', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.studioTool is string && data.studioTool.size() >= 1 && data.studioTool.size() <= 60 &&
+        data.aspectRatio is string && data.aspectRatio in ['16:9', '9:16', '1:1', 'custom'] &&
+        data.canvasWidth is int && data.canvasWidth >= 100 && data.canvasWidth <= 4096 &&
+        data.canvasHeight is int && data.canvasHeight >= 100 && data.canvasHeight <= 4096 &&
+        data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 600 &&
+        data.layerCount is int && data.layerCount >= 0 && data.layerCount <= 200 &&
+        data.designState is map &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriptionPlan(data) {
+      return data.keys().hasAll(['name', 'currency', 'price', 'durationDays', 'active', 'features', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'name', 'tier', 'currency', 'price', 'durationDays', 'active',
+          'recommended', 'features', 'limits', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        (!('tier' in data) || (data.tier is string && data.tier in ['free', 'starter', 'professional', 'business'])) &&
+        data.currency is string && data.currency in ['LKR', 'USD'] &&
+        data.price is number && data.price >= 0 && data.price <= 1000000 &&
+        data.durationDays is int && data.durationDays >= 1 && data.durationDays <= 3650 &&
+        data.active is bool &&
+        (!('recommended' in data) || data.recommended is bool) &&
+        data.features is list && data.features.size() <= 12 &&
+        (data.features.size() == 0 || data.features[0] is string) &&
+        (!('limits' in data) || data.limits is map) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriptionPayment(data) {
+      return data.keys().hasAll([
+          'ownerId', 'userEmail', 'userName', 'planId', 'planName', 'amount', 'currency',
+          'provider', 'referenceCode', 'status', 'adminNote', 'verifiedAtMs', 'expiresAtMs',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'userEmail', 'userName', 'planId', 'planName', 'amount', 'currency',
+          'provider', 'referenceCode', 'status', 'adminNote', 'verifiedAtMs', 'expiresAtMs',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.userEmail is string && data.userEmail.size() >= 1 && data.userEmail.size() <= 160 &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120 &&
+        data.planId is string && isValidId(data.planId) && data.planId.size() <= 64 &&
+        data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 120 &&
+        data.amount is number && data.amount >= 0 && data.amount <= 1000000 &&
+        data.currency is string && data.currency in ['LKR', 'USD'] &&
+        data.provider is string && data.provider in ['bank_transfer_manual', 'payhere_gateway', 'visa_card', 'mastercard', 'stripe_gateway'] &&
+        data.referenceCode is string && data.referenceCode.size() >= 3 && data.referenceCode.size() <= 120 &&
+        data.status is string && data.status in ['pending_verification', 'verified', 'rejected'] &&
+        data.adminNote is string && data.adminNote.size() <= 300 &&
+        data.verifiedAtMs is int && data.verifiedAtMs >= 0 &&
+        data.expiresAtMs is int && data.expiresAtMs >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentTransaction(data) {
+      return data.keys().hasAll([
+          'ownerId', 'paymentId', 'planId', 'provider', 'externalTransactionId',
+          'amount', 'currency', 'status', 'signatureVerified', 'note', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'paymentId', 'planId', 'provider', 'externalTransactionId',
+          'amount', 'currency', 'status', 'signatureVerified', 'note', 'createdAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.paymentId is string && isValidId(data.paymentId) &&
+        data.planId is string && data.planId.size() >= 1 && data.planId.size() <= 64 &&
+        data.provider is string && data.provider in ['bank_transfer_manual', 'payhere_gateway', 'visa_card', 'mastercard', 'stripe_gateway'] &&
+        data.externalTransactionId is string && data.externalTransactionId.size() >= 1 && data.externalTransactionId.size() <= 120 &&
+        data.amount is number && data.amount >= 0 && data.amount <= 1000000 &&
+        data.currency is string && data.currency in ['LKR', 'USD'] &&
+        data.status is string && data.status in ['pending_verification', 'verified', 'failed', 'rejected'] &&
+        data.signatureVerified is bool &&
+        data.note is string && data.note.size() <= 260 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSubscriptionHistory(data) {
+      return data.keys().hasAll([
+          'ownerId', 'userEmail', 'planId', 'planName', 'tier', 'action',
+          'actorEmail', 'amount', 'currency', 'expiresAtMs', 'note', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'userEmail', 'planId', 'planName', 'tier', 'action',
+          'actorEmail', 'amount', 'currency', 'expiresAtMs', 'note', 'createdAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.userEmail is string && data.userEmail.size() >= 1 && data.userEmail.size() <= 160 &&
+        data.planId is string && data.planId.size() >= 1 && data.planId.size() <= 64 &&
+        data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 120 &&
+        data.tier is string && data.tier in ['free', 'starter', 'professional', 'business'] &&
+        data.action is string && data.action in ['activated', 'renewed', 'upgraded', 'extended', 'cancelled', 'suspended', 'reactivated'] &&
+        data.actorEmail is string && data.actorEmail.size() >= 1 && data.actorEmail.size() <= 160 &&
+        data.amount is number && data.amount >= 0 && data.amount <= 1000000 &&
+        data.currency is string && data.currency in ['LKR', 'USD'] &&
+        data.expiresAtMs is int && data.expiresAtMs >= 0 &&
+        data.note is string && data.note.size() <= 260 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPlatformSettings(data) {
+      return data.keys().hasAll([
+          'supportEmail', 'whatsappNumber', 'platformNotice',
+          'freeExportLimit', 'requireVerifiedSubscriptionForPro', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'supportEmail', 'whatsappNumber', 'platformNotice',
+          'freeExportLimit', 'requireVerifiedSubscriptionForPro', 'updatedAt'
+        ]) &&
+        data.supportEmail is string && data.supportEmail.size() >= 3 && data.supportEmail.size() <= 160 &&
+        data.whatsappNumber is string && data.whatsappNumber.size() >= 5 && data.whatsappNumber.size() <= 40 &&
+        data.platformNotice is string && data.platformNotice.size() <= 240 &&
+        data.freeExportLimit is int && data.freeExportLimit >= 0 && data.freeExportLimit <= 1000 &&
+        data.requireVerifiedSubscriptionForPro is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDayOverride(data) {
+      return data.keys().hasAll([
+          'ownerId', 'day', 'refVideoId', 'title', 'ctaWord', 'status',
+          'preferredLanguage', 'voiceoverTa', 'voiceoverEn', 'captionTa',
+          'captionEn', 'pinnedComment', 'hashtags', 'elements', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'day', 'refVideoId', 'title', 'ctaWord', 'status',
+          'preferredLanguage', 'voiceoverTa', 'voiceoverEn', 'captionTa',
+          'captionEn', 'pinnedComment', 'hashtags', 'elements', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid &&
+        data.day is int && data.day >= 1 && data.day <= 100 &&
+        data.refVideoId is string && data.refVideoId.size() >= 1 && data.refVideoId.size() <= 120 &&
+        data.refVideoId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+        data.ctaWord is string && data.ctaWord.size() <= 32 &&
+        data.status is string && data.status in ['planned', 'scripted', 'vo_ready', 'published'] &&
+        data.preferredLanguage is string && data.preferredLanguage in ['tamil', 'english'] &&
+        data.voiceoverTa is string && data.voiceoverTa.size() <= 5000 &&
+        data.voiceoverEn is string && data.voiceoverEn.size() <= 5000 &&
+        data.captionTa is string && data.captionTa.size() <= 4000 &&
+        data.captionEn is string && data.captionEn.size() <= 4000 &&
+        data.pinnedComment is string && data.pinnedComment.size() <= 600 &&
+        data.hashtags is string && data.hashtags.size() <= 800 &&
+        data.elements is list && data.elements.size() <= 12 &&
+        (data.elements.size() == 0 || data.elements[0] is string) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudioNote(data) {
+      return data.keys().hasAll(['ownerId', 'kind', 'title', 'body', 'placeId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'kind', 'title', 'body', 'placeId', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid &&
+        data.kind is string && data.kind in ['chat', 'doc', 'decision', 'location', 'transcript'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 4000 &&
+        data.placeId is string && data.placeId.size() <= 160 &&
+        data.placeId.matches('^[a-zA-Z0-9_\\-]*$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAiProjectContext(data) {
+      return data.keys().hasAll([
+          'ownerId', 'projectId', 'projectTitle', 'preferredLanguage',
+          'activeAgent', 'memorySummary', 'approvedDecisions', 'recentMessages',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'projectId', 'projectTitle', 'preferredLanguage',
+          'activeAgent', 'memorySummary', 'approvedDecisions', 'recentMessages',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid &&
+        data.projectId is string && isValidId(data.projectId) &&
+        data.projectTitle is string && data.projectTitle.size() >= 1 && data.projectTitle.size() <= 180 &&
+        data.preferredLanguage is string && data.preferredLanguage in ['en', 'ta'] &&
+        data.activeAgent is string && data.activeAgent.size() >= 1 && data.activeAgent.size() <= 64 &&
+        data.memorySummary is string && data.memorySummary.size() <= 2000 &&
+        data.approvedDecisions is list && data.approvedDecisions.size() <= 20 &&
+        (data.approvedDecisions.size() == 0 || data.approvedDecisions[0] is string) &&
+        data.recentMessages is list && data.recentMessages.size() <= 24 &&
+        (data.recentMessages.size() == 0 || data.recentMessages[0] is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAiManagerRequest(data) {
+      return data.keys().hasAll([
+          'actionId', 'requestedTask', 'actionKind', 'analysisEngine', 'whatToDo',
+          'affectedComponent', 'potentialRisks', 'requiredPermissions', 'approvalLevel',
+          'expectedOutcome', 'proposedChanges', 'suggestedPatch', 'rollbackInfo',
+          'checkpointId', 'approvalStatus', 'executionStatus', 'testResults',
+          'executionReport', 'actorEmail', 'decidedByEmail', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'actionId', 'requestedTask', 'actionKind', 'analysisEngine', 'whatToDo',
+          'affectedComponent', 'potentialRisks', 'requiredPermissions', 'approvalLevel',
+          'expectedOutcome', 'proposedChanges', 'suggestedPatch', 'rollbackInfo',
+          'checkpointId', 'approvalStatus', 'executionStatus', 'testResults',
+          'executionReport', 'actorEmail', 'decidedByEmail', 'createdAt', 'updatedAt'
+        ]) &&
+        data.actionId is string && isValidId(data.actionId) && data.actionId.size() <= 120 &&
+        data.requestedTask is string && data.requestedTask.size() >= 1 && data.requestedTask.size() <= 1500 &&
+        data.actionKind is string && data.actionKind.size() >= 1 && data.actionKind.size() <= 80 &&
+        data.analysisEngine is string && data.analysisEngine in ['gemini-4-hydrogen', 'anthropic-claude', 'deterministic-policy-engine'] &&
+        data.whatToDo is string && data.whatToDo.size() <= 600 &&
+        data.affectedComponent is string && data.affectedComponent.size() <= 400 &&
+        data.potentialRisks is string && data.potentialRisks.size() <= 600 &&
+        data.requiredPermissions is string && data.requiredPermissions.size() <= 300 &&
+        data.approvalLevel is int && data.approvalLevel >= 1 && data.approvalLevel <= 4 &&
+        data.expectedOutcome is string && data.expectedOutcome.size() <= 500 &&
+        data.proposedChanges is string && data.proposedChanges.size() <= 700 &&
+        data.suggestedPatch is string && data.suggestedPatch.size() <= 2400 &&
+        data.rollbackInfo is string && data.rollbackInfo.size() <= 500 &&
+        data.checkpointId is string && data.checkpointId.size() <= 120 &&
+        data.approvalStatus is string && data.approvalStatus in ['auto_approved_l1', 'pending_approval', 'approved', 'rejected'] &&
+        data.executionStatus is string && data.executionStatus in ['awaiting_approval', 'executed', 'failed', 'cancelled'] &&
+        data.testResults is string && data.testResults.size() <= 500 &&
+        data.executionReport is string && data.executionReport.size() <= 2400 &&
+        data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 160 &&
+        data.decidedByEmail is string && data.decidedByEmail.size() <= 160 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAiManagerCheckpoint(data) {
+      return data.keys().hasAll(['checkpointId', 'label', 'actorEmail', 'digestsSummary', 'createdAt']) &&
+        data.keys().hasOnly(['checkpointId', 'label', 'actorEmail', 'digestsSummary', 'createdAt']) &&
+        data.checkpointId is string && isValidId(data.checkpointId) && data.checkpointId.size() <= 120 &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 160 &&
+        data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 160 &&
+        data.digestsSummary is string && data.digestsSummary.size() <= 1200 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAiManagerAuditLog(data) {
+      return data.keys().hasAll([
+          'actionId', 'requestedTask', 'affectedComponent', 'proposedChanges',
+          'approvalLevel', 'approvalStatus', 'executionStatus', 'testResults',
+          'rollbackInfo', 'actorEmail', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'actionId', 'requestedTask', 'affectedComponent', 'proposedChanges',
+          'approvalLevel', 'approvalStatus', 'executionStatus', 'testResults',
+          'rollbackInfo', 'actorEmail', 'createdAt'
+        ]) &&
+        data.actionId is string && isValidId(data.actionId) && data.actionId.size() <= 120 &&
+        data.requestedTask is string && data.requestedTask.size() >= 1 && data.requestedTask.size() <= 1500 &&
+        data.affectedComponent is string && data.affectedComponent.size() <= 400 &&
+        data.proposedChanges is string && data.proposedChanges.size() <= 700 &&
+        data.approvalLevel is int && data.approvalLevel >= 1 && data.approvalLevel <= 4 &&
+        data.approvalStatus is string && data.approvalStatus in ['auto_approved_l1', 'pending_approval', 'approved', 'rejected'] &&
+        data.executionStatus is string && data.executionStatus in ['awaiting_approval', 'executed', 'failed', 'cancelled'] &&
+        data.testResults is string && data.testResults.size() <= 500 &&
+        data.rollbackInfo is string && data.rollbackInfo.size() <= 500 &&
+        data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 160 &&
+        data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isSuperAdmin());
+      allow list: if isSuperAdmin() && request.query.limit <= 100;
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserWorkspace(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (isOwnerEmail() && incoming().role == 'super_admin' && incoming().subscriptionStatus == 'active') ||
+          (incoming().role == 'free' &&
+            (!('planTier' in incoming()) || incoming().planTier == 'free') &&
+            incoming().subscriptionStatus == 'none' &&
+            incoming().subscriptionExpiresAtMs == 0)
+        );
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidUserWorkspace(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (!('role' in existing()) && isOwner(userId) &&
+            (
+              (isOwnerEmail() && incoming().role == 'super_admin' && incoming().subscriptionStatus == 'active') ||
+              (incoming().role == 'free' &&
+                (!('planTier' in incoming()) || incoming().planTier == 'free') &&
+                incoming().subscriptionStatus == 'none' &&
+                incoming().subscriptionExpiresAtMs == 0)
+            )
+          ) ||
+          (
+            'role' in existing() &&
+            incoming().email == existing().email &&
+            (
+              (isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+                'displayName', 'role', 'planTier', 'subscriptionStatus', 'subscriptionPlanId',
+                'subscriptionStartAtMs', 'subscriptionExpiresAtMs', 'lastPaymentStatus', 'updatedAt'
+              ])) ||
+              (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+            )
+          )
+        );
+      allow delete: if false;
+
+      match /projects/{projectId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(projectId) && (isOwner(userId) || isSuperAdmin()) && ownsParentWorkspace(userId);
+        allow list: if isSignedIn() && isOwner(userId) && resource.data.ownerId == request.auth.uid && request.query.limit <= 60;
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(projectId) &&
+          isOwner(userId) &&
+          isValidDesignProject(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          ownsParentWorkspace(userId);
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(projectId) &&
+          isOwner(userId) &&
+          isValidDesignProject(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'studioTool', 'aspectRatio', 'canvasWidth',
+            'canvasHeight', 'durationSec', 'layerCount', 'designState', 'updatedAt'
+          ]) &&
+          ownsParentWorkspace(userId);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(projectId) && isOwner(userId) && ownsParentWorkspace(userId);
+      }
+
+      match /dayOverrides/{dayId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(dayId) && isOwner(userId) && ownsParentWorkspace(userId);
+        allow list: if isSignedIn() && isOwner(userId) && resource.data.ownerId == request.auth.uid && request.query.limit <= 100;
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(dayId) &&
+          isOwner(userId) &&
+          isValidDayOverride(incoming()) &&
+          dayId == 'day-' + string(incoming().day) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          ownsParentWorkspace(userId);
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(dayId) &&
+          isOwner(userId) &&
+          isValidDayOverride(incoming()) &&
+          dayId == 'day-' + string(incoming().day) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().day == existing().day &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'refVideoId', 'title', 'ctaWord', 'status', 'preferredLanguage',
+            'voiceoverTa', 'voiceoverEn', 'captionTa', 'captionEn',
+            'pinnedComment', 'hashtags', 'elements', 'updatedAt'
+          ]) &&
+          ownsParentWorkspace(userId);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(dayId) && isOwner(userId) && ownsParentWorkspace(userId);
+      }
+
+      match /studioNotes/{noteId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(noteId) && isOwner(userId) && ownsParentWorkspace(userId);
+        allow list: if isSignedIn() && isOwner(userId) && resource.data.ownerId == request.auth.uid && request.query.limit <= 50;
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(noteId) &&
+          isOwner(userId) &&
+          isValidStudioNote(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          ownsParentWorkspace(userId);
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(noteId) &&
+          isOwner(userId) &&
+          isValidStudioNote(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().kind == existing().kind &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'placeId', 'updatedAt']) &&
+          ownsParentWorkspace(userId);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(noteId) && isOwner(userId) && ownsParentWorkspace(userId);
+      }
+
+      match /aiContexts/{contextId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(contextId) && isOwner(userId) && ownsParentWorkspace(userId);
+        allow list: if isSignedIn() && isOwner(userId) && resource.data.ownerId == request.auth.uid && request.query.limit <= 30;
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(contextId) &&
+          isOwner(userId) &&
+          isValidAiProjectContext(incoming()) &&
+          incoming().projectId == contextId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          ownsParentWorkspace(userId);
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(contextId) &&
+          isOwner(userId) &&
+          isValidAiProjectContext(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().projectId == existing().projectId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'projectTitle', 'preferredLanguage', 'activeAgent', 'memorySummary',
+            'approvedDecisions', 'recentMessages', 'updatedAt'
+          ]) &&
+          ownsParentWorkspace(userId);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(contextId) && isOwner(userId) && ownsParentWorkspace(userId);
+      }
+    }
+
+    match /plans/{planId} {
+      allow get: if isValidId(planId);
+      allow list: if request.query.limit <= 20;
+      allow create: if isSuperAdmin() &&
+        isValidId(planId) &&
+        isValidSubscriptionPlan(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isSuperAdmin() &&
+        isValidId(planId) &&
+        isValidSubscriptionPlan(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'tier', 'currency', 'price', 'durationDays', 'active',
+          'recommended', 'features', 'limits', 'updatedAt'
+        ]);
+      allow delete: if isSuperAdmin() && isValidId(planId);
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isSignedIn() && isValidId(paymentId) && (existing().ownerId == request.auth.uid || isSuperAdmin());
+      allow list: if isSignedIn() && (
+        (resource.data.ownerId == request.auth.uid && request.query.limit <= 50) ||
+        (isSuperAdmin() && request.query.limit <= 100)
+      );
+      allow create: if isVerified() &&
+        isValidId(paymentId) &&
+        isValidSubscriptionPayment(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'pending_verification' &&
+        incoming().verifiedAtMs == 0 &&
+        incoming().expiresAtMs == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/plans/$(incoming().planId));
+      allow update: if isSuperAdmin() &&
+        isValidId(paymentId) &&
+        isValidSubscriptionPayment(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().planId == existing().planId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'adminNote', 'verifiedAtMs', 'expiresAtMs', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /paymentTransactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) && (existing().ownerId == request.auth.uid || isSuperAdmin());
+      allow list: if isSignedIn() && (
+        (resource.data.ownerId == request.auth.uid && request.query.limit <= 50) ||
+        (isSuperAdmin() && request.query.limit <= 100)
+      );
+      allow create: if isSuperAdmin() &&
+        isValidId(txId) &&
+        isValidPaymentTransaction(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /subscriptionHistory/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && (existing().ownerId == request.auth.uid || isSuperAdmin());
+      allow list: if isSignedIn() && (
+        (resource.data.ownerId == request.auth.uid && request.query.limit <= 50) ||
+        (isSuperAdmin() && request.query.limit <= 100)
+      );
+      allow create: if isSuperAdmin() &&
+        isValidId(entryId) &&
+        isValidSubscriptionHistory(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /platformSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create: if isSuperAdmin() &&
+        isValidId(settingId) &&
+        isValidPlatformSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isSuperAdmin() &&
+        isValidId(settingId) &&
+        isValidPlatformSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'supportEmail', 'whatsappNumber', 'platformNotice',
+          'freeExportLimit', 'requireVerifiedSubscriptionForPro', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /aiManagerRequests/{requestId} {
+      allow get: if isSuperAdmin() && isValidId(requestId);
+      allow list: if isSuperAdmin() && request.query.limit <= 100;
+      allow create: if isSuperAdmin() &&
+        isValidId(requestId) &&
+        isValidAiManagerRequest(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSuperAdmin() &&
+        isValidId(requestId) &&
+        isValidAiManagerRequest(incoming()) &&
+        incoming().actionId == existing().actionId &&
+        incoming().approvalLevel == existing().approvalLevel &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'approvalStatus', 'executionStatus', 'testResults', 'executionReport',
+          'checkpointId', 'decidedByEmail', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /aiManagerCheckpoints/{checkpointId} {
+      allow get: if isSuperAdmin() && isValidId(checkpointId);
+      allow list: if isSuperAdmin() && request.query.limit <= 50;
+      allow create: if isSuperAdmin() &&
+        isValidId(checkpointId) &&
+        isValidAiManagerCheckpoint(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /aiManagerAuditLogs/{logId} {
+      allow get: if isSuperAdmin() && isValidId(logId);
+      allow list: if isSuperAdmin() && request.query.limit <= 100;
+      allow create: if isSuperAdmin() &&
+        isValidId(logId) &&
+        isValidAiManagerAuditLog(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

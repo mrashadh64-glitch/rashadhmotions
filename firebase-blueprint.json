@@ -1,0 +1,561 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Private user account, profile, role, 4-tier subscription plan, and expiry state document owned by a verified Firebase Auth user and manageable by Super Admin.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["free", "premium", "super_admin"]
+        },
+        "planTier": {
+          "type": "string",
+          "enum": ["free", "starter", "professional", "business"]
+        },
+        "subscriptionStatus": {
+          "type": "string",
+          "enum": ["none", "active", "expired", "pending", "suspended", "cancelled"]
+        },
+        "subscriptionPlanId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "subscriptionStartAtMs": {
+          "type": "integer"
+        },
+        "subscriptionExpiresAtMs": {
+          "type": "integer"
+        },
+        "lastPaymentStatus": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "email",
+        "role",
+        "subscriptionStatus",
+        "subscriptionPlanId",
+        "subscriptionExpiresAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DesignProject": {
+      "title": "DesignProject",
+      "description": "Cloud-synced graphic design, reference reconstruction, motion graphics, or video workspace project owned by the signed-in user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "studioTool": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["16:9", "9:16", "1:1", "custom"]
+        },
+        "canvasWidth": {
+          "type": "integer"
+        },
+        "canvasHeight": {
+          "type": "integer"
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "layerCount": {
+          "type": "integer"
+        },
+        "designState": {
+          "type": "object",
+          "description": "Structured design layers, typography, shape definitions, and project metadata."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "category",
+        "studioTool",
+        "aspectRatio",
+        "canvasWidth",
+        "canvasHeight",
+        "durationSec",
+        "layerCount",
+        "designState",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SubscriptionPlan": {
+      "title": "SubscriptionPlan",
+      "description": "Configurable 4-tier subscription plan (Free, Starter, Professional, Business) managed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["free", "starter", "professional", "business"]
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["LKR", "USD"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "durationDays": {
+          "type": "integer"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "recommended": {
+          "type": "boolean"
+        },
+        "features": {
+          "type": "array",
+          "description": "Up to 12 plan benefit bullet items."
+        },
+        "limits": {
+          "type": "object",
+          "description": "Usage limits including monthlyExports, maxResolution, cloudStorageMb, maxProjects, and feature flags."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "currency", "price", "durationDays", "active", "features", "updatedAt"]
+    },
+    "SubscriptionPayment": {
+      "title": "SubscriptionPayment",
+      "description": "Subscription payment record or manual verification request submitted by a user and verified by gateway or Super Admin.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "userName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "planId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "planName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["LKR", "USD"]
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["bank_transfer_manual", "payhere_gateway", "visa_card", "mastercard", "stripe_gateway"]
+        },
+        "referenceCode": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending_verification", "verified", "rejected"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "verifiedAtMs": {
+          "type": "integer"
+        },
+        "expiresAtMs": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "userEmail",
+        "userName",
+        "planId",
+        "planName",
+        "amount",
+        "currency",
+        "provider",
+        "referenceCode",
+        "status",
+        "adminNote",
+        "verifiedAtMs",
+        "expiresAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentTransaction": {
+      "title": "PaymentTransaction",
+      "description": "Immutable payment gateway and admin verification audit transaction record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "paymentId": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "planId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "provider": {
+          "type": "string",
+          "enum": ["bank_transfer_manual", "payhere_gateway", "visa_card", "mastercard", "stripe_gateway"]
+        },
+        "externalTransactionId": { "type": "string", "maxLength": 120 },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["LKR", "USD"] },
+        "status": { "type": "string", "enum": ["pending_verification", "verified", "failed", "rejected"] },
+        "signatureVerified": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 260 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "paymentId", "planId", "provider", "externalTransactionId",
+        "amount", "currency", "status", "signatureVerified", "note", "createdAt"
+      ]
+    },
+    "SubscriptionHistoryEntry": {
+      "title": "SubscriptionHistoryEntry",
+      "description": "Immutable subscription activation, upgrade, renewal, extension, suspension, or cancellation audit log.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userEmail": { "type": "string", "maxLength": 160 },
+        "planId": { "type": "string", "maxLength": 64 },
+        "planName": { "type": "string", "maxLength": 120 },
+        "tier": { "type": "string", "enum": ["free", "starter", "professional", "business"] },
+        "action": {
+          "type": "string",
+          "enum": ["activated", "renewed", "upgraded", "extended", "cancelled", "suspended", "reactivated"]
+        },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["LKR", "USD"] },
+        "expiresAtMs": { "type": "integer" },
+        "note": { "type": "string", "maxLength": 260 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "userEmail", "planId", "planName", "tier",
+        "action", "actorEmail", "amount", "currency", "expiresAtMs", "note", "createdAt"
+      ]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Global non-secret TECHMAN PRO STUDIO platform settings managed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "supportEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "platformNotice": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "freeExportLimit": {
+          "type": "integer"
+        },
+        "requireVerifiedSubscriptionForPro": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "supportEmail",
+        "whatsappNumber",
+        "platformNotice",
+        "freeExportLimit",
+        "requireVerifiedSubscriptionForPro",
+        "updatedAt"
+      ]
+    },
+    "DayOverride": {
+      "title": "DayOverride",
+      "description": "Cloud-synced edits for a single day inside the user's 100-Day Reference Video Plan.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "day": { "type": "integer" },
+        "refVideoId": {
+          "type": "string",
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": { "type": "string", "maxLength": 240 },
+        "ctaWord": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["planned", "scripted", "vo_ready", "published"] },
+        "preferredLanguage": { "type": "string", "enum": ["tamil", "english"] },
+        "voiceoverTa": { "type": "string", "maxLength": 5000 },
+        "voiceoverEn": { "type": "string", "maxLength": 5000 },
+        "captionTa": { "type": "string", "maxLength": 4000 },
+        "captionEn": { "type": "string", "maxLength": 4000 },
+        "pinnedComment": { "type": "string", "maxLength": 600 },
+        "hashtags": { "type": "string", "maxLength": 800 },
+        "elements": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "day", "refVideoId", "title", "ctaWord", "status",
+        "preferredLanguage", "voiceoverTa", "voiceoverEn", "captionTa",
+        "captionEn", "pinnedComment", "hashtags", "elements", "createdAt", "updatedAt"
+      ]
+    },
+    "StudioNote": {
+      "title": "StudioNote",
+      "description": "Saved bookmark from AI Studio tools.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": { "type": "string", "enum": ["chat", "doc", "decision", "location", "transcript"] },
+        "title": { "type": "string", "maxLength": 180 },
+        "body": { "type": "string", "maxLength": 4000 },
+        "placeId": { "type": "string", "maxLength": 160, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "kind", "title", "body", "placeId", "createdAt", "updatedAt"]
+    },
+    "AiManagerRequest": {
+      "title": "AiManagerRequest",
+      "description": "AI Manager command analysis and 4-level approval request managed strictly by Super Admin.",
+      "type": "object",
+      "properties": {
+        "actionId": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requestedTask": { "type": "string", "maxLength": 1500 },
+        "actionKind": { "type": "string", "maxLength": 80 },
+        "analysisEngine": { "type": "string", "enum": ["gemini-4-hydrogen", "anthropic-claude", "deterministic-policy-engine"] },
+        "whatToDo": { "type": "string", "maxLength": 600 },
+        "affectedComponent": { "type": "string", "maxLength": 400 },
+        "potentialRisks": { "type": "string", "maxLength": 600 },
+        "requiredPermissions": { "type": "string", "maxLength": 300 },
+        "approvalLevel": { "type": "integer" },
+        "expectedOutcome": { "type": "string", "maxLength": 500 },
+        "proposedChanges": { "type": "string", "maxLength": 700 },
+        "suggestedPatch": { "type": "string", "maxLength": 2400 },
+        "rollbackInfo": { "type": "string", "maxLength": 500 },
+        "checkpointId": { "type": "string", "maxLength": 120 },
+        "approvalStatus": { "type": "string", "enum": ["auto_approved_l1", "pending_approval", "approved", "rejected"] },
+        "executionStatus": { "type": "string", "enum": ["awaiting_approval", "executed", "failed", "cancelled"] },
+        "testResults": { "type": "string", "maxLength": 500 },
+        "executionReport": { "type": "string", "maxLength": 2400 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "decidedByEmail": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "actionId", "requestedTask", "actionKind", "analysisEngine", "whatToDo",
+        "affectedComponent", "potentialRisks", "requiredPermissions", "approvalLevel",
+        "expectedOutcome", "proposedChanges", "suggestedPatch", "rollbackInfo",
+        "checkpointId", "approvalStatus", "executionStatus", "testResults",
+        "executionReport", "actorEmail", "decidedByEmail", "createdAt", "updatedAt"
+      ]
+    },
+    "AiManagerCheckpoint": {
+      "title": "AiManagerCheckpoint",
+      "description": "Immutable pre-execution restore checkpoint snapshot created by Super Admin.",
+      "type": "object",
+      "properties": {
+        "checkpointId": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "maxLength": 160 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "digestsSummary": { "type": "string", "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["checkpointId", "label", "actorEmail", "digestsSummary", "createdAt"]
+    },
+    "AiManagerAuditLog": {
+      "title": "AiManagerAuditLog",
+      "description": "Immutable tamper-evident audit log entry for every AI Manager inspection, proposal, approval, and execution.",
+      "type": "object",
+      "properties": {
+        "actionId": { "type": "string", "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requestedTask": { "type": "string", "maxLength": 1500 },
+        "affectedComponent": { "type": "string", "maxLength": 400 },
+        "proposedChanges": { "type": "string", "maxLength": 700 },
+        "approvalLevel": { "type": "integer" },
+        "approvalStatus": { "type": "string", "enum": ["auto_approved_l1", "pending_approval", "approved", "rejected"] },
+        "executionStatus": { "type": "string", "enum": ["awaiting_approval", "executed", "failed", "cancelled"] },
+        "testResults": { "type": "string", "maxLength": 500 },
+        "rollbackInfo": { "type": "string", "maxLength": 500 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "actionId", "requestedTask", "affectedComponent", "proposedChanges",
+        "approvalLevel", "approvalStatus", "executionStatus", "testResults",
+        "rollbackInfo", "actorEmail", "createdAt"
+      ]
+    },
+    "AiProjectContext": {
+      "title": "AiProjectContext",
+      "description": "Isolated per-user, per-project Claude AI conversation history, memory summary, and approved workflow decisions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectTitle": { "type": "string", "maxLength": 180 },
+        "preferredLanguage": { "type": "string", "enum": ["en", "ta"] },
+        "activeAgent": { "type": "string", "maxLength": 64 },
+        "memorySummary": { "type": "string", "maxLength": 2000 },
+        "approvedDecisions": { "type": "array" },
+        "recentMessages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "projectId", "projectTitle", "preferredLanguage",
+        "activeAgent", "memorySummary", "approvedDecisions", "recentMessages",
+        "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "User profile, role, 4-tier subscription plan, and expiry status owned by the signed-in user."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/DesignProject" },
+      "description": "Cloud-saved graphic design, motion, and video projects owned by the user."
+    },
+    "/users/{userId}/dayOverrides/{dayId}": {
+      "schema": { "$ref": "#/entities/DayOverride" },
+      "description": "Edited 100-Day Plan records synced for the signed-in owner."
+    },
+    "/users/{userId}/studioNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudioNote" },
+      "description": "Saved studio notes for the signed-in owner."
+    },
+    "/users/{userId}/aiContexts/{contextId}": {
+      "schema": { "$ref": "#/entities/AiProjectContext" },
+      "description": "Isolated Claude AI conversation context and creative decisions per project for the signed-in owner."
+    },
+    "/plans/{planId}": {
+      "schema": { "$ref": "#/entities/SubscriptionPlan" },
+      "description": "Configurable 4-tier subscription plans managed by Super Admin."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/SubscriptionPayment" },
+      "description": "Subscription payment verification requests and verified records."
+    },
+    "/paymentTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/PaymentTransaction" },
+      "description": "Immutable gateway and manual payment transaction verification audit log."
+    },
+    "/subscriptionHistory/{entryId}": {
+      "schema": { "$ref": "#/entities/SubscriptionHistoryEntry" },
+      "description": "Immutable subscription lifecycle, renewal, extension, and status audit log."
+    },
+    "/platformSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Global platform configuration managed by Super Admin."
+    },
+    "/aiManagerRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/AiManagerRequest" },
+      "description": "AI Manager approval requests and proposals governed strictly by Super Admin."
+    },
+    "/aiManagerCheckpoints/{checkpointId}": {
+      "schema": { "$ref": "#/entities/AiManagerCheckpoint" },
+      "description": "Immutable pre-execution restore checkpoints created prior to Level 3/4 operations."
+    },
+    "/aiManagerAuditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AiManagerAuditLog" },
+      "description": "Immutable append-only AI Manager audit trail."
+    }
+  }
+}

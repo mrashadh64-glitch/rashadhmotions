@@ -1,0 +1,11 @@
+{
+  "name": "Kural Promo Studio",
+  "description": "Tamil and Tanglish promotional video voiceover studio with scene timing, delivery direction, kinetic 9:16 reel preview, Instagram captions, downloadable WAV narration, AI Studio tools, Firebase sync, and Google Maps location scouting.",
+  "requestFramePermissions": [
+    "microphone",
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

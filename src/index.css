@@ -1,0 +1,308 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Tamil", "Hind Madurai", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "Plus Jakarta Sans", "Hind Madurai", "Noto Sans Tamil", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Plus Jakarta Sans", "Noto Sans Tamil", sans-serif;
+  --font-editorial: "Playfair Display", "Noto Sans Tamil", Georgia, serif;
+  --color-obsidian: #101114;
+  --color-charcoal: #17181c;
+  --color-charcoal-elevated: #25262b;
+  --color-crimson: #3b82f6;
+  --color-crimson-deep: #2563eb;
+  --color-violet-accent: #8b5cf6;
+  --color-studio-blue: #3b82f6;
+  --color-studio-purple: #8b5cf6;
+  --color-sand-mat: #e5ddd0;
+  --color-ivory-stage: #ede6d6;
+  --color-paper: #f6f3ec;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: #101114;
+    color: #ffffff;
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #101114;
+    color: #ffffff;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Primary Dark Studio Canvas with subtle atmospheric Electric Blue + Violet halo inspired by reference */
+.techman-canvas-bg {
+  background-color: #101114;
+  background-image:
+    radial-gradient(52% 38% at 24% 0%, rgba(59, 130, 246, 0.08), transparent 70%),
+    radial-gradient(48% 36% at 88% 8%, rgba(139, 92, 246, 0.09), transparent 72%),
+    radial-gradient(46% 32% at 50% 100%, rgba(59, 130, 246, 0.04), transparent 75%);
+}
+
+.techman-glass {
+  background: linear-gradient(180deg, rgba(28, 30, 36, 0.92) 0%, rgba(23, 24, 28, 0.96) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.techman-surface {
+  background-color: #17181c;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Luminous Reference Halo Frame for Studio Showcase */
+.studio-reference-halo {
+  background-color: #17181c;
+  background-image:
+    radial-gradient(54% 68% at 74% 48%, rgba(139, 92, 246, 0.16), transparent 72%),
+    radial-gradient(46% 58% at 32% 72%, rgba(59, 130, 246, 0.14), transparent 74%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, transparent 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.techman-scroll::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+
+.techman-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.techman-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+.techman-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(59, 130, 246, 0.55);
+}
+
+input[type="range"].techman-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+}
+
+input[type="range"].techman-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: #3b82f6;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.45);
+  cursor: pointer;
+}
+
+input[type="range"].techman-range::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: #3b82f6;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.45);
+  cursor: pointer;
+}
+
+.techman-editorial-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+/* Signature horizontal glide transitions for Studio Showcase */
+.glide-chassis {
+  transition: transform 480ms cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  will-change: transform;
+}
+
+.glide-chassis-exit {
+  transition: transform 320ms cubic-bezier(0.45, 0, 0.85, 0.55);
+  transform: translate3d(120%, 0, 0);
+  opacity: 0;
+}
+
+.glide-chassis-enter-start {
+  transition: none !important;
+  transform: translate3d(-120%, 0, 0);
+  opacity: 0;
+}
+
+.glide-copy {
+  transition:
+    opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.glide-copy-hidden {
+  transition:
+    opacity 180ms ease-out,
+    transform 200ms ease-out;
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+}
+
+/* Studio dark stage surround for interactive workflow */
+.sleeko-stage-surround {
+  background:
+    radial-gradient(52% 65% at 14% 28%, rgba(59, 130, 246, 0.16), transparent 72%),
+    radial-gradient(56% 68% at 88% 42%, rgba(139, 92, 246, 0.18), transparent 72%),
+    #17181c;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sleeko-white-mist {
+  background-color: #131418;
+  background-image:
+    radial-gradient(48% 44% at 18% 100%, rgba(59, 130, 246, 0.1), transparent 72%),
+    radial-gradient(48% 44% at 84% 0%, rgba(139, 92, 246, 0.12), transparent 72%);
+}
+
+.sleeko-dark-mist {
+  background-color: #131418;
+  background-image:
+    radial-gradient(48% 40% at 20% 100%, rgba(59, 130, 246, 0.14), transparent 74%),
+    radial-gradient(48% 42% at 82% 100%, rgba(139, 92, 246, 0.14), transparent 74%);
+}
+
+.sleeko-beam-glow {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(59, 130, 246, 0.16) 20%,
+    rgba(139, 92, 246, 0.6) 44%,
+    rgba(255, 255, 255, 0.92) 50%,
+    rgba(139, 92, 246, 0.6) 56%,
+    rgba(59, 130, 246, 0.16) 80%,
+    transparent 100%
+  );
+  will-change: transform;
+}
+
+.sleeko-beam-core {
+  background: linear-gradient(
+    180deg,
+    rgba(147, 197, 253, 0.7) 0%,
+    #ffffff 36%,
+    #ffffff 68%,
+    rgba(167, 139, 250, 0.95) 100%
+  );
+  box-shadow:
+    0 0 10px 2px rgba(139, 92, 246, 0.65),
+    0 0 18px 4px rgba(59, 130, 246, 0.45);
+}
+
+@keyframes sleeko-caret-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.sleeko-caret {
+  animation: sleeko-caret-blink 1.05s steps(1, end) infinite;
+}
+
+@keyframes aura-stage-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.aura-stage-enter {
+  animation: aura-stage-enter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Crisp custom scrollbars for strips and sidebar */
+.studio-scroll::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.studio-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+
+.studio-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(59, 130, 246, 0.55);
+}
+
+input[type="range"].studio-range,
+input[type="range"].aura-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+}
+
+input[type="range"].studio-range::-webkit-slider-thumb,
+input[type="range"].aura-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: #3b82f6;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.42);
+  cursor: pointer;
+}
+
+input[type="range"].studio-range::-moz-range-thumb,
+input[type="range"].aura-range::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: #3b82f6;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.42);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sleeko-caret,
+  .aura-stage-enter,
+  .glide-chassis,
+  .glide-chassis-exit,
+  .glide-chassis-enter-start,
+  .glide-copy,
+  .glide-copy-hidden {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
